@@ -3,7 +3,7 @@ import { api } from '../api';
 
 const MAX_QUICK_BUTTONS = 10;
 
-function QuickTakeButtons({ order, onTake, busyOrderId }) {
+function QuickTakeButtons({ order, onTake, busyOrderId, disabled }) {
   const remaining = order.remaining;
   const wholeUnits = Math.min(Math.floor(remaining), MAX_QUICK_BUTTONS);
   const buttons = [];
@@ -17,7 +17,7 @@ function QuickTakeButtons({ order, onTake, busyOrderId }) {
   return (
     <div className="qty-buttons">
       {buttons.map((n) => (
-        <button key={n} disabled={busy} onClick={() => onTake(order.id, n)}>
+        <button key={n} disabled={busy || disabled} onClick={() => onTake(order.id, n)}>
           {n}
         </button>
       ))}
@@ -25,20 +25,25 @@ function QuickTakeButtons({ order, onTake, busyOrderId }) {
   );
 }
 
-function OrderRow({ order, onTake, busyOrderId }) {
+function OrderRow({ order, onTake, busyOrderId, disabled }) {
   return (
     <div className="order-row">
       <div className="order-row-info">
-        <span className="price">{order.price.toLocaleString('fa-IR')}</span>
+        <div className="order-row-top">
+          <span className="price">{order.price.toLocaleString('fa-IR')}</span>
+          <span className="paddle-code" title="کد معاملاتی صاحب سفارش">
+            کد {order.trade_code}
+          </span>
+        </div>
         <span className="muted">{order.transfer_type === 'with' ? 'با حواله' : 'بی‌حواله'}</span>
         <span className="muted">باقی‌مانده: {order.remaining} گرم</span>
       </div>
-      <QuickTakeButtons order={order} onTake={onTake} busyOrderId={busyOrderId} />
+      <QuickTakeButtons order={order} onTake={onTake} busyOrderId={busyOrderId} disabled={disabled} />
     </div>
   );
 }
 
-export default function OrderBook({ book, onTaken }) {
+export default function OrderBook({ book, onTaken, canTrade }) {
   const [busyOrderId, setBusyOrderId] = useState(null);
   const [message, setMessage] = useState('');
 
@@ -47,7 +52,9 @@ export default function OrderBook({ book, onTaken }) {
     setBusyOrderId(orderId);
     try {
       const result = await api.takeOrder(orderId, qty);
-      setMessage(`معامله انجام شد: ${result.qty} گرم با قیمت ${result.price.toLocaleString('fa-IR')} با مشتری کد ${result.counterparty_code}`);
+      setMessage(
+        `معامله انجام شد: ${result.qty} گرم با قیمت ${result.price.toLocaleString('fa-IR')} با ${result.counterparty_identity}`
+      );
       onTaken?.();
     } catch (err) {
       setMessage(err.message);
@@ -73,7 +80,7 @@ export default function OrderBook({ book, onTaken }) {
               <h4 className="buy">خرید</h4>
               {book[mode].buy.length ? (
                 book[mode].buy.map((o) => (
-                  <OrderRow key={o.id} order={o} onTake={handleTake} busyOrderId={busyOrderId} />
+                  <OrderRow key={o.id} order={o} onTake={handleTake} busyOrderId={busyOrderId} disabled={!canTrade} />
                 ))
               ) : (
                 <p className="muted small">سفارشی نیست</p>
@@ -83,7 +90,7 @@ export default function OrderBook({ book, onTaken }) {
               <h4 className="sell">فروش</h4>
               {book[mode].sell.length ? (
                 book[mode].sell.map((o) => (
-                  <OrderRow key={o.id} order={o} onTake={handleTake} busyOrderId={busyOrderId} />
+                  <OrderRow key={o.id} order={o} onTake={handleTake} busyOrderId={busyOrderId} disabled={!canTrade} />
                 ))
               ) : (
                 <p className="muted small">سفارشی نیست</p>

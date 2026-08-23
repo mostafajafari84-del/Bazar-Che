@@ -9,6 +9,8 @@ const router = express.Router();
 router.get('/', customerAuth, async (req, res) => {
   res.json({
     trade_code: req.user.trade_code,
+    display_name: req.user.display_name,
+    status: req.user.status,
     is_reachable: req.user.is_reachable,
   });
 });
@@ -25,6 +27,7 @@ router.get('/trades', customerAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
       `SELECT t.id, t.price, t.qty, t.settlement_mode, t.transfer_type, t.created_at,
+              t.is_defaulted,
               CASE WHEN t.buyer_id = $1 THEN 'buy' ELSE 'sell' END AS side,
               cp.trade_code AS counterparty_code
        FROM trades t
@@ -43,13 +46,23 @@ router.get('/trades', customerAuth, async (req, res, next) => {
  * The personal "customer list": union of everyone the user has ever traded
  * with, plus anyone they manually added by trade code, with each entry's
  * block status (which only affects this user's own future matches).
+ *
+ * Real identity (display_name + guarantor) is only ever shown for entries
+ * actually revealed by a completed trade (rule 5) - a manually-added
+ * contact the user hasn't traded with yet shows only their trade code,
+ * exactly like an un-traded order in the book.
  */
 router.get('/customers', customerAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT u.id, u.trade_code,
+      `SELECT u.id, u.trade_code, u.display_name, u.approved_by,
+              g.trade_code AS guarantor_trade_code,
+              EXISTS(
+                SELECT 1 FROM trades t WHERE (t.buyer_id = $1 AND t.seller_id = u.id) OR (t.seller_id = $1 AND t.buyer_id = u.id)
+              ) AS traded,
               EXISTS(SELECT 1 FROM blocklist b WHERE b.blocker_id = $1 AND b.blocked_id = u.id) AS blocked
        FROM users u
+       LEFT JOIN users g ON g.id = u.referred_by
        WHERE u.id IN (
          SELECT seller_id FROM trades WHERE buyer_id = $1
          UNION
@@ -62,7 +75,17 @@ router.get('/customers', customerAuth, async (req, res, next) => {
        ORDER BY u.trade_code`,
       [req.user.id]
     );
-    res.json(rows);
+
+    const result = rows.map((r) => ({
+      id: r.id,
+      trade_code: r.trade_code,
+      blocked: r.blocked,
+      revealed: r.traded,
+      display_name: r.traded ? r.display_name : null,
+      guarantor: r.traded ? (r.guarantor_trade_code || (r.approved_by === 'admin' ? 'تایید مستقیم ادمین' : null)) : null,
+    }));
+
+    res.json(result);
   } catch (err) {
     next(err);
   }
@@ -85,7 +108,7 @@ router.post('/customers', customerAuth, async (req, res, next) => {
       'INSERT INTO contacts (owner_id, contact_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
       [req.user.id, target.id]
     );
-    res.status(201).json({ id: target.id, trade_code: target.trade_code, blocked: false });
+    res.status(201).json({ id: target.id, trade_code: target.trade_code, blocked: false, revealed: false });
   } catch (err) {
     next(err);
   }

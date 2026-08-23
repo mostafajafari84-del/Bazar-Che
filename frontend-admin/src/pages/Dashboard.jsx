@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, clearToken } from '../api';
+import PendingUsers from '../components/PendingUsers.jsx';
 import UsersTable from '../components/UsersTable.jsx';
 import OrdersTable from '../components/OrdersTable.jsx';
 import TradesTable from '../components/TradesTable.jsx';
@@ -7,7 +8,7 @@ import TradesTable from '../components/TradesTable.jsx';
 const POLL_MS = 5000;
 
 export default function Dashboard({ onLogout }) {
-  const [tab, setTab] = useState('orders');
+  const [tab, setTab] = useState('pending');
   const [users, setUsers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [trades, setTrades] = useState([]);
@@ -36,6 +37,8 @@ export default function Dashboard({ onLogout }) {
     onLogout();
   }
 
+  const pendingCount = users.filter((u) => u.status === 'pending').length;
+
   return (
     <div className="dashboard">
       <header className="topbar">
@@ -44,6 +47,9 @@ export default function Dashboard({ onLogout }) {
       </header>
 
       <nav className="tabs">
+        <button className={tab === 'pending' ? 'active' : ''} onClick={() => setTab('pending')}>
+          در انتظار تایید{pendingCount > 0 ? ` (${pendingCount})` : ''}
+        </button>
         <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>
           سفارش‌ها
         </button>
@@ -57,8 +63,9 @@ export default function Dashboard({ onLogout }) {
 
       <main className="content">
         {error && <div className="error">{error}</div>}
+        {tab === 'pending' && <PendingUsers users={users} onChanged={refresh} />}
         {tab === 'orders' && <OrdersTable orders={orders} onChanged={refresh} />}
-        {tab === 'trades' && <TradesTable trades={trades} />}
+        {tab === 'trades' && <TradesTable trades={trades} onChanged={refresh} />}
         {tab === 'users' && <UsersTable users={users} onChanged={refresh} />}
       </main>
     </div>

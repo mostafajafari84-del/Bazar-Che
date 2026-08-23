@@ -1,7 +1,7 @@
 const express = require('express');
 const { pool } = require('../db');
 const { AppError } = require('../errors');
-const { customerAuth } = require('../middleware/customerAuth');
+const { customerAuth, requireActive } = require('../middleware/customerAuth');
 const { takeOrder } = require('../services/matchingEngine');
 const ws = require('../ws');
 
@@ -11,7 +11,7 @@ const SIDES = ['buy', 'sell'];
 const SETTLEMENT_MODES = ['روز', 'فردا'];
 const TRANSFER_TYPES = ['with', 'without'];
 
-router.post('/', customerAuth, async (req, res, next) => {
+router.post('/', customerAuth, requireActive, async (req, res, next) => {
   try {
     const { side, settlement_mode, transfer_type, price, total_volume } = req.body;
 
@@ -37,6 +37,11 @@ router.post('/', customerAuth, async (req, res, next) => {
   }
 });
 
+// Note: no requireActive guard here on purpose. An inactive taker is one of
+// the four conditions matchingEngine.takeOrder() re-checks *after* the 2-3s
+// hold, alongside blocks/bans, so every rejection reason takes the same
+// amount of time and gives the same generic message - an early guard here
+// would let the response timing itself leak the rejection reason.
 router.post('/:id/take', customerAuth, async (req, res, next) => {
   try {
     const orderId = Number(req.params.id);

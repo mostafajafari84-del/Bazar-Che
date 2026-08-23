@@ -46,6 +46,24 @@ body {
   font-size: 13px;
 }
 
+.banner {
+  padding: 10px 16px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.banner.pending {
+  background: #3a3320;
+  color: #e0c15c;
+  border-bottom: 1px solid #5c4f1f;
+}
+
+.banner.rejected {
+  background: #3a2020;
+  color: #e08a8a;
+  border-bottom: 1px solid #5c1f1f;
+}
+
 .content {
   flex: 1;
   padding: 12px;
@@ -225,6 +243,20 @@ button.primary.sell {
   font-weight: bold;
 }
 
+.order-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paddle-code {
+  background: #262a33;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: #9aa0ab;
+}
+
 .qty-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -235,6 +267,10 @@ button.primary.sell {
   min-width: 34px;
   padding: 6px 8px;
   font-size: 13px;
+}
+
+.qty-buttons button:disabled {
+  opacity: 0.4;
 }
 
 .summary-grid {
@@ -287,6 +323,12 @@ button.primary.sell {
   border-bottom: 1px solid #262a33;
   font-size: 14px;
   gap: 8px;
+}
+
+.customer-list-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 button.block {

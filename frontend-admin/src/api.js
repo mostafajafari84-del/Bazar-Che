@@ -42,9 +42,12 @@ export const api = {
   users: () => request('/admin/users'),
   banUser: (id) => request(`/admin/users/${id}/ban`, { method: 'POST' }),
   unbanUser: (id) => request(`/admin/users/${id}/unban`, { method: 'POST' }),
+  approveUser: (id) => request(`/admin/users/${id}/approve`, { method: 'POST' }),
+  rejectUser: (id) => request(`/admin/users/${id}/reject`, { method: 'POST' }),
   orders: () => request('/admin/orders'),
   cancelOrder: (id) => request(`/admin/orders/${id}/cancel`, { method: 'POST' }),
   trades: () => request('/admin/trades'),
+  markDefault: (id, party) => request(`/admin/trades/${id}/default`, { method: 'POST', body: JSON.stringify({ party }) }),
 };
 
 export { getToken };

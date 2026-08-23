@@ -16,6 +16,8 @@ export default function OrdersTable({ orders, onChanged }) {
             <tr>
               <th>شناسه</th>
               <th>مالک (کد)</th>
+              <th>نام مالک</th>
+              <th>یوزرنیم مالک</th>
               <th>Telegram ID مالک</th>
               <th>نوع</th>
               <th>تسویه</th>
@@ -31,6 +33,8 @@ export default function OrdersTable({ orders, onChanged }) {
               <tr key={o.id}>
                 <td>{o.id}</td>
                 <td>{o.owner_trade_code}</td>
+                <td>{o.owner_display_name || '—'}</td>
+                <td>{o.owner_telegram_username ? `@${o.owner_telegram_username}` : '—'}</td>
                 <td>{o.owner_telegram_id}</td>
                 <td className={o.side === 'buy' ? 'positive' : 'negative'}>{o.side === 'buy' ? 'خرید' : 'فروش'}</td>
                 <td>{o.settlement_mode}</td>

@@ -56,7 +56,17 @@ export default function CustomerList() {
       <ul className="customer-list">
         {customers.map((c) => (
           <li key={c.id}>
-            <span>کد {c.trade_code}</span>
+            <div className="customer-list-info">
+              <span>کد {c.trade_code}</span>
+              {c.revealed ? (
+                <>
+                  <span className="muted small">{c.display_name}</span>
+                  <span className="muted small">ضامن: {c.guarantor || 'نامشخص'}</span>
+                </>
+              ) : (
+                <span className="muted small">هنوز معامله‌ای نداشته‌اید — هویت فاش نشده</span>
+              )}
+            </div>
             <button className={c.blocked ? 'unblock' : 'block'} onClick={() => toggleBlock(c)}>
               {c.blocked ? 'رفع مسدودی' : 'مسدود کردن'}
             </button>

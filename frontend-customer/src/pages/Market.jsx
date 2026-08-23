@@ -4,7 +4,7 @@ import { connectWs } from '../ws';
 import OrderForm from '../components/OrderForm.jsx';
 import OrderBook from '../components/OrderBook.jsx';
 
-export default function Market() {
+export default function Market({ canTrade }) {
   const [book, setBook] = useState({});
   const [error, setError] = useState('');
 
@@ -26,10 +26,14 @@ export default function Market() {
 
   return (
     <div className="page">
-      <OrderForm onCreated={refresh} />
-      <h3>دفتر سفارشات (ناشناس)</h3>
+      {canTrade ? (
+        <OrderForm onCreated={refresh} />
+      ) : (
+        <div className="card muted">برای ثبت سفارش، ابتدا باید حساب شما توسط ضامن یا ادمین تایید شود.</div>
+      )}
+      <h3>دفتر سفارشات</h3>
       {error && <div className="error">{error}</div>}
-      <OrderBook book={book} onTaken={refresh} />
+      <OrderBook book={book} onTaken={refresh} canTrade={canTrade} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 const { pool } = require('../db');
 const { AppError } = require('../errors');
-const { notifyTradeParties } = require('./notify');
+const { notifyTradeParties, identity } = require('./notify');
 const { getBot } = require('../telegramBot');
 const ws = require('../ws');
 
@@ -53,11 +53,12 @@ async function restoreReservation(orderId, qty) {
  *     no one else can take the same units concurrently. Commit right away
  *     so the row lock is not held for the multi-second hold below.
  *  2. Hold for ~2-3 seconds (UX pacing, mirrors a fast Telegram bot flow).
- *  3. Re-check block state (both directions) and ban state for both users.
+ *  3. Re-check the taker is still an approved ('active') member, block state
+ *     (both directions), and ban state for both users.
  *  4. If clear: insert the trade, notify both parties over Telegram
- *     (revealing identity for the first time), and broadcast live updates.
- *     If blocked/banned: restore the reservation and reject with a generic
- *     message that reveals nothing about why or who.
+ *     (revealing real identity for the first time), and broadcast live
+ *     updates. If any check fails: restore the reservation and reject with
+ *     a generic message that reveals nothing about why or who.
  */
 async function takeOrder(orderId, takerId, qtyRaw) {
   const qty = round2(Number(qtyRaw));
@@ -108,8 +109,9 @@ async function takeOrder(orderId, takerId, qtyRaw) {
   );
   const isBlocked = blockRes.rows.length > 0;
   const isBanned = Boolean(owner?.is_banned || taker?.is_banned);
+  const takerNotActive = taker?.status !== 'active';
 
-  if (isBlocked || isBanned) {
+  if (isBlocked || isBanned || takerNotActive) {
     await restoreReservation(orderId, qty);
     ws.broadcastOrderbook().catch((e) => console.error('broadcastOrderbook failed:', e.message));
     throw new AppError(403, 'این معامله برای شما قابل انجام نیست');
@@ -140,6 +142,7 @@ async function takeOrder(orderId, takerId, qtyRaw) {
     qty: Number(trade.qty),
     side: buyerId === takerId ? 'buy' : 'sell',
     counterparty_code: counterparty.trade_code,
+    counterparty_identity: identity(counterparty),
   };
 }
 

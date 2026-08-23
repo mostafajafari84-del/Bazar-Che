@@ -131,3 +131,31 @@ th {
   color: #ff6b6b;
   margin-bottom: 12px;
 }
+
+.muted {
+  color: #9aa0ab;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.card.highlight {
+  border-color: #e0c15c;
+}
+
+td.actions {
+  white-space: nowrap;
+}
+
+td.actions button {
+  margin-inline-end: 6px;
+}
+
+td.actions button:last-child {
+  margin-inline-end: 0;
+}
+
+tr.row-defaulted {
+  background: rgba(224, 90, 74, 0.08);
+}

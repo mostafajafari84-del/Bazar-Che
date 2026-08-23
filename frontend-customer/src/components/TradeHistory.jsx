@@ -20,6 +20,7 @@ export default function TradeHistory() {
             <span>{t.qty} گرم</span>
             <span>{Number(t.price).toLocaleString('fa-IR')} تومان</span>
             <span className="muted small">با کد {t.counterparty_code}</span>
+            {t.is_defaulted && <span className="negative small">نکول‌شده</span>}
           </li>
         ))}
         {!trades.length && <li className="muted">هنوز معامله‌ای ثبت نشده است.</li>}

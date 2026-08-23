@@ -4,6 +4,8 @@ const config = require('../config');
 const { pool } = require('../db');
 const { AppError } = require('../errors');
 const { adminAuth } = require('../middleware/adminAuth');
+const { approveUser, rejectUser } = require('../services/registration');
+const { notifyAdminDecision } = require('../telegramBot');
 const ws = require('../ws');
 
 const router = express.Router();
@@ -24,10 +26,19 @@ router.post('/login', (req, res, next) => {
   }
 });
 
+// Full user list, including membership status and guarantor - the same
+// dataset backs both the "users" table and the "pending approvals" section
+// in the admin frontend (filtered client-side by status).
 router.get('/users', adminAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      'SELECT id, telegram_id, trade_code, is_reachable, is_banned, created_at FROM users ORDER BY id DESC'
+      `SELECT u.id, u.telegram_id, u.telegram_username, u.first_name, u.display_name,
+              u.trade_code, u.status, u.approved_by, u.approved_at,
+              u.is_reachable, u.is_banned, u.created_at,
+              g.id AS guarantor_id, g.trade_code AS guarantor_trade_code, g.display_name AS guarantor_display_name
+       FROM users u
+       LEFT JOIN users g ON g.id = u.referred_by
+       ORDER BY u.id DESC`
     );
     res.json(rows);
   } catch (err) {
@@ -53,11 +64,37 @@ router.post('/users/:id/unban', adminAuth, async (req, res, next) => {
   }
 });
 
+// Independent of the guarantor path (section 1.1, path 2) - always
+// available, even if the user proposed no guarantor or their guarantor
+// never responded.
+router.post('/users/:id/approve', adminAuth, async (req, res, next) => {
+  try {
+    const user = await approveUser(Number(req.params.id), 'admin');
+    if (!user) throw new AppError(409, 'این کاربر در وضعیت در انتظار تایید نیست');
+    notifyAdminDecision(user, true).catch((e) => console.error('notifyAdminDecision failed:', e.message));
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/users/:id/reject', adminAuth, async (req, res, next) => {
+  try {
+    const user = await rejectUser(Number(req.params.id));
+    if (!user) throw new AppError(409, 'این کاربر در وضعیت در انتظار تایید نیست');
+    notifyAdminDecision(user, false).catch((e) => console.error('notifyAdminDecision failed:', e.message));
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Full, non-anonymized view of every order - admin only.
 router.get('/orders', adminAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT o.*, u.telegram_id AS owner_telegram_id, u.trade_code AS owner_trade_code
+      `SELECT o.*, u.telegram_id AS owner_telegram_id, u.telegram_username AS owner_telegram_username,
+              u.display_name AS owner_display_name, u.trade_code AS owner_trade_code
        FROM orders o
        JOIN users u ON u.id = o.owner_id
        ORDER BY o.created_at DESC`
@@ -83,17 +120,52 @@ router.post('/orders/:id/cancel', adminAuth, async (req, res, next) => {
   }
 });
 
+// Full trade history with real identities on both sides, plus each side's
+// guarantor - so if a trade defaults, the admin immediately knows who to
+// contact (rule 9).
 router.get('/trades', adminAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT t.*, b.trade_code AS buyer_trade_code, b.telegram_id AS buyer_telegram_id,
-              s.trade_code AS seller_trade_code, s.telegram_id AS seller_telegram_id
+      `SELECT t.*,
+              b.trade_code AS buyer_trade_code, b.telegram_id AS buyer_telegram_id,
+              b.telegram_username AS buyer_telegram_username, b.display_name AS buyer_display_name,
+              b.approved_by AS buyer_approved_by, bg.trade_code AS buyer_guarantor_trade_code,
+              s.trade_code AS seller_trade_code, s.telegram_id AS seller_telegram_id,
+              s.telegram_username AS seller_telegram_username, s.display_name AS seller_display_name,
+              s.approved_by AS seller_approved_by, sg.trade_code AS seller_guarantor_trade_code,
+              d.trade_code AS defaulted_by_trade_code
        FROM trades t
        JOIN users b ON b.id = t.buyer_id
        JOIN users s ON s.id = t.seller_id
+       LEFT JOIN users bg ON bg.id = b.referred_by
+       LEFT JOIN users sg ON sg.id = s.referred_by
+       LEFT JOIN users d ON d.id = t.defaulted_by
        ORDER BY t.created_at DESC`
     );
     res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Marks a trade as defaulted (nekool) by one of its two parties, so the
+// admin can immediately see whose guarantor to pursue (rule 9).
+router.post('/trades/:id/default', adminAuth, async (req, res, next) => {
+  try {
+    const tradeId = Number(req.params.id);
+    const { party } = req.body; // 'buyer' | 'seller'
+    if (!['buyer', 'seller'].includes(party)) throw new AppError(400, 'party باید buyer یا seller باشد');
+
+    const { rows } = await pool.query('SELECT * FROM trades WHERE id = $1', [tradeId]);
+    if (!rows.length) throw new AppError(404, 'معامله یافت نشد');
+    const trade = rows[0];
+    const defaultedUserId = party === 'buyer' ? trade.buyer_id : trade.seller_id;
+
+    await pool.query('UPDATE trades SET is_defaulted = true, defaulted_by = $1 WHERE id = $2', [
+      defaultedUserId,
+      tradeId,
+    ]);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
