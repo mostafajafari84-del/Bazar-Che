@@ -1,0 +1,300 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+  background: #0f1115;
+  color: #e6e8ec;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.center {
+  text-align: center;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: #171a21;
+  border-bottom: 1px solid #262a33;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.trade-code-chip {
+  background: #262a33;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.content {
+  flex: 1;
+  padding: 12px;
+  padding-bottom: 80px;
+  overflow-y: auto;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: #171a21;
+  border-top: 1px solid #262a33;
+}
+
+.tabbar button {
+  flex: 1;
+  padding: 14px;
+  background: none;
+  border: none;
+  color: #9aa0ab;
+  font-size: 15px;
+}
+
+.tabbar button.active {
+  color: #4f8cff;
+  font-weight: bold;
+}
+
+.card {
+  background: #171a21;
+  border: 1px solid #262a33;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.card h2, .card h3 {
+  margin-top: 0;
+}
+
+input, select, button {
+  font-family: inherit;
+  font-size: 15px;
+}
+
+input, select {
+  width: 100%;
+  padding: 10px;
+  margin: 6px 0 12px;
+  background: #0f1115;
+  border: 1px solid #2f3441;
+  border-radius: 10px;
+  color: #e6e8ec;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  color: #9aa0ab;
+}
+
+button {
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid #2f3441;
+  background: #262a33;
+  color: #e6e8ec;
+  padding: 10px 14px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.primary {
+  width: 100%;
+  padding: 12px;
+  font-weight: bold;
+  border: none;
+}
+
+button.primary.buy {
+  background: #1f8a4c;
+}
+
+button.primary.sell {
+  background: #b3402f;
+}
+
+.segmented {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.segmented button {
+  flex: 1;
+}
+
+.segmented button.active.buy {
+  background: #1f8a4c;
+  border-color: #1f8a4c;
+}
+
+.segmented button.active.sell {
+  background: #b3402f;
+  border-color: #b3402f;
+}
+
+.muted {
+  color: #9aa0ab;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.error {
+  color: #ff6b6b;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.toast {
+  background: #1e2430;
+  border: 1px solid #2f3441;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.orderbook-group {
+  margin-bottom: 12px;
+}
+
+.orderbook-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.orderbook-column h4.buy {
+  color: #3fbf6f;
+}
+
+.orderbook-column h4.sell {
+  color: #e05a4a;
+}
+
+.order-row {
+  border: 1px solid #262a33;
+  border-radius: 10px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.order-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.order-row-info .price {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.qty-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qty-buttons button {
+  min-width: 34px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.pnl-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #262a33;
+  padding-top: 12px;
+  margin-bottom: 10px;
+}
+
+.positive {
+  color: #3fbf6f;
+  font-weight: bold;
+}
+
+.negative {
+  color: #e05a4a;
+  font-weight: bold;
+}
+
+.inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-form input {
+  margin: 0;
+  flex: 1;
+}
+
+.customer-list, .trade-history {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.customer-list li, .trade-history li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #262a33;
+  font-size: 14px;
+  gap: 8px;
+}
+
+button.block {
+  background: #b3402f;
+  border-color: #b3402f;
+}
+
+button.unblock {
+  background: #1f8a4c;
+  border-color: #1f8a4c;
+}

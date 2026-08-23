@@ -1,0 +1,66 @@
+import React, { useEffect, useState } from 'react';
+import { api, clearToken } from '../api';
+import UsersTable from '../components/UsersTable.jsx';
+import OrdersTable from '../components/OrdersTable.jsx';
+import TradesTable from '../components/TradesTable.jsx';
+
+const POLL_MS = 5000;
+
+export default function Dashboard({ onLogout }) {
+  const [tab, setTab] = useState('orders');
+  const [users, setUsers] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [trades, setTrades] = useState([]);
+  const [error, setError] = useState('');
+
+  async function refresh() {
+    try {
+      const [u, o, t] = await Promise.all([api.users(), api.orders(), api.trades()]);
+      setUsers(u);
+      setOrders(o);
+      setTrades(t);
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+    const interval = setInterval(refresh, POLL_MS);
+    return () => clearInterval(interval);
+  }, []);
+
+  function logout() {
+    clearToken();
+    onLogout();
+  }
+
+  return (
+    <div className="dashboard">
+      <header className="topbar">
+        <div>پنل ادمین - بورس خصوصی</div>
+        <button onClick={logout}>خروج</button>
+      </header>
+
+      <nav className="tabs">
+        <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>
+          سفارش‌ها
+        </button>
+        <button className={tab === 'trades' ? 'active' : ''} onClick={() => setTab('trades')}>
+          معاملات
+        </button>
+        <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>
+          کاربران
+        </button>
+      </nav>
+
+      <main className="content">
+        {error && <div className="error">{error}</div>}
+        {tab === 'orders' && <OrdersTable orders={orders} onChanged={refresh} />}
+        {tab === 'trades' && <TradesTable trades={trades} />}
+        {tab === 'users' && <UsersTable users={users} onChanged={refresh} />}
+      </main>
+    </div>
+  );
+}

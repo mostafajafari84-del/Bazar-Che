@@ -1,0 +1,46 @@
+import React from 'react';
+import { api } from '../api';
+
+export default function UsersTable({ users, onChanged }) {
+  async function toggleBan(user) {
+    if (user.is_banned) await api.unbanUser(user.id);
+    else await api.banUser(user.id);
+    onChanged();
+  }
+
+  return (
+    <div className="card">
+      <h3>کاربران ({users.length})</h3>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>شناسه</th>
+              <th>Telegram ID</th>
+              <th>کد معاملاتی</th>
+              <th>در دسترس</th>
+              <th>وضعیت</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>{u.id}</td>
+                <td>{u.telegram_id}</td>
+                <td>{u.trade_code}</td>
+                <td>{u.is_reachable ? 'بله' : 'خیر'}</td>
+                <td>{u.is_banned ? <span className="negative">مسدود</span> : <span className="positive">فعال</span>}</td>
+                <td>
+                  <button className={u.is_banned ? 'unblock' : 'block'} onClick={() => toggleBan(u)}>
+                    {u.is_banned ? 'رفع مسدودی' : 'مسدود کردن'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

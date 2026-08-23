@@ -1,0 +1,133 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+  background: #0f1115;
+  color: #e6e8ec;
+}
+
+.screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.card {
+  background: #171a21;
+  border: 1px solid #262a33;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.login-card {
+  width: 320px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  color: #9aa0ab;
+  margin-bottom: 10px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 4px;
+  background: #0f1115;
+  border: 1px solid #2f3441;
+  border-radius: 10px;
+  color: #e6e8ec;
+  font-size: 15px;
+}
+
+button {
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid #2f3441;
+  background: #262a33;
+  color: #e6e8ec;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+button.block {
+  background: #b3402f;
+  border-color: #b3402f;
+}
+
+button.unblock {
+  background: #1f8a4c;
+  border-color: #1f8a4c;
+}
+
+.dashboard {
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  background: #171a21;
+  border-bottom: 1px solid #262a33;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px 0;
+}
+
+.tabs button.active {
+  background: #4f8cff;
+  border-color: #4f8cff;
+}
+
+.content {
+  padding: 20px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 8px 10px;
+  text-align: right;
+  border-bottom: 1px solid #262a33;
+  white-space: nowrap;
+}
+
+th {
+  color: #9aa0ab;
+  font-weight: normal;
+}
+
+.positive {
+  color: #3fbf6f;
+  font-weight: bold;
+}
+
+.negative {
+  color: #e05a4a;
+  font-weight: bold;
+}
+
+.error {
+  color: #ff6b6b;
+  margin-bottom: 12px;
+}

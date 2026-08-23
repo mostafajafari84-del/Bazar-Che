@@ -1,0 +1,50 @@
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+
+function getToken() {
+  return localStorage.getItem('bazarche_admin_token');
+}
+
+export function setToken(token) {
+  localStorage.setItem('bazarche_admin_token', token);
+}
+
+export function clearToken() {
+  localStorage.removeItem('bazarche_admin_token');
+}
+
+async function request(path, options = {}) {
+  const token = getToken();
+  const res = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    // no body
+  }
+
+  if (!res.ok) {
+    throw new Error(body?.error || `خطای سرور (${res.status})`);
+  }
+  return body;
+}
+
+export const api = {
+  login: (username, password) =>
+    request('/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  users: () => request('/admin/users'),
+  banUser: (id) => request(`/admin/users/${id}/ban`, { method: 'POST' }),
+  unbanUser: (id) => request(`/admin/users/${id}/unban`, { method: 'POST' }),
+  orders: () => request('/admin/orders'),
+  cancelOrder: (id) => request(`/admin/orders/${id}/cancel`, { method: 'POST' }),
+  trades: () => request('/admin/trades'),
+};
+
+export { getToken };
