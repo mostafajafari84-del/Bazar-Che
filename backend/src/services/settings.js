@@ -3,7 +3,10 @@ const { pool } = require('../db');
 const DEFAULTS = {
   usdt_wallet_address: '',
   usdt_wallet_network: 'TRC20',
-  mesghal_to_gram: '4.608',
+  // Not a pure weight conversion: the market quotes this platform's price
+  // per mesghal of 705-karat gold, but gram prices are quoted at 750-karat
+  // (18k), so this also folds in that karat gap. See migration 004.
+  mesghal_to_gram: '4.331708',
 };
 
 async function getSetting(key) {
