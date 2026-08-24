@@ -9,7 +9,7 @@ const { pool } = require('../db');
  */
 async function getOrderbook() {
   const { rows } = await pool.query(
-    `SELECT o.id, o.side, o.settlement_mode, o.transfer_type, o.price, o.remaining, o.created_at,
+    `SELECT o.id, o.side, o.settlement_mode, o.transfer_type, o.price, o.price_per_mesghal, o.remaining, o.created_at,
             u.trade_code
      FROM orders o
      JOIN users u ON u.id = o.owner_id
@@ -24,13 +24,22 @@ async function getOrderbook() {
       id: r.id,
       trade_code: r.trade_code,
       transfer_type: r.transfer_type,
+      // `price` (per-gram) drives sort order below since it's the
+      // canonical matching-priority field, unaffected by later changes to
+      // the mesghal ratio; only price_per_mesghal is sent to customers.
       price: Number(r.price),
+      price_per_mesghal: r.price_per_mesghal !== null ? Number(r.price_per_mesghal) : null,
       remaining: Number(r.remaining),
     });
   }
   for (const mode of Object.keys(grouped)) {
     grouped[mode].buy.sort((a, b) => b.price - a.price);
     grouped[mode].sell.sort((a, b) => a.price - b.price);
+  }
+  for (const mode of Object.keys(grouped)) {
+    for (const side of ['buy', 'sell']) {
+      for (const o of grouped[mode][side]) delete o.price; // internal sort key only, not for customer display
+    }
   }
   return grouped;
 }

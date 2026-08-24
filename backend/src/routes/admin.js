@@ -6,6 +6,8 @@ const { AppError } = require('../errors');
 const { adminAuth } = require('../middleware/adminAuth');
 const { approveUser, rejectUser } = require('../services/registration');
 const { notifyAdminDecision } = require('../telegramBot');
+const { getSettings, setSetting } = require('../services/settings');
+const { addWalletTransaction } = require('../services/wallet');
 const ws = require('../ws');
 
 const router = express.Router();
@@ -34,7 +36,7 @@ router.get('/users', adminAuth, async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT u.id, u.telegram_id, u.telegram_username, u.first_name, u.display_name,
               u.trade_code, u.status, u.approved_by, u.approved_at,
-              u.is_reachable, u.is_banned, u.created_at,
+              u.is_reachable, u.is_banned, u.balance_cache, u.created_at,
               g.id AS guarantor_id, g.trade_code AS guarantor_trade_code, g.display_name AS guarantor_display_name
        FROM users u
        LEFT JOIN users g ON g.id = u.referred_by
@@ -166,6 +168,67 @@ router.post('/trades/:id/default', adminAuth, async (req, res, next) => {
       tradeId,
     ]);
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Platform-wide tunables: the USDT deposit address/network shown to
+// customers, and the mesghal<->gram ratio used to price orders - grouped
+// under one small "settings" screen rather than a separate endpoint per
+// concern, since they're all just admin-editable key/value pairs.
+const SETTINGS_KEYS = ['usdt_wallet_address', 'usdt_wallet_network', 'mesghal_to_gram'];
+
+router.get('/settings', adminAuth, async (req, res, next) => {
+  try {
+    res.json(await getSettings(SETTINGS_KEYS));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/settings', adminAuth, async (req, res, next) => {
+  try {
+    for (const key of SETTINGS_KEYS) {
+      if (req.body[key] === undefined) continue;
+      const value = String(req.body[key]);
+      if (key === 'mesghal_to_gram' && (!Number.isFinite(Number(value)) || Number(value) <= 0)) {
+        throw new AppError(400, 'ضریب تبدیل مثقال به گرم نامعتبر است');
+      }
+      await setSetting(key, value);
+    }
+    res.json(await getSettings(SETTINGS_KEYS));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Manually-verified wallet credit (USDT deposit or physical gold handoff) -
+// no on-chain monitoring in this version, per the wallet feature's spec.
+router.post('/users/:id/wallet-credit', adminAuth, async (req, res, next) => {
+  try {
+    const { source, amount, note } = req.body;
+    const result = await addWalletTransaction({
+      userId: Number(req.params.id),
+      type: 'credit',
+      source,
+      amount,
+      note,
+      adminUsername: req.admin.username,
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/users/:id/wallet-transactions', adminAuth, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT * FROM wallet_transactions WHERE user_id = $1 ORDER BY id DESC`,
+      [Number(req.params.id)]
+    );
+    res.json(rows);
   } catch (err) {
     next(err);
   }

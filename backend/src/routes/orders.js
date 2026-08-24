@@ -3,6 +3,7 @@ const { pool } = require('../db');
 const { AppError } = require('../errors');
 const { customerAuth, requireActive } = require('../middleware/customerAuth');
 const { takeOrder } = require('../services/matchingEngine');
+const { getSetting } = require('../services/settings');
 const ws = require('../ws');
 
 const router = express.Router();
@@ -11,23 +12,33 @@ const SIDES = ['buy', 'sell'];
 const SETTLEMENT_MODES = ['روز', 'فردا'];
 const TRANSFER_TYPES = ['with', 'without'];
 
+// Customers think in mesghal (per the 705-karat gold this platform always
+// trades) and kilograms; the matching engine, trades table, and PnL math
+// all stay in the original per-gram/gram units untouched. This is the only
+// place that converts between the two, using the admin-adjustable
+// mesghal_to_gram ratio - see README for the full formula.
 router.post('/', customerAuth, requireActive, async (req, res, next) => {
   try {
-    const { side, settlement_mode, transfer_type, price, total_volume } = req.body;
+    const { side, settlement_mode, transfer_type, price_per_mesghal, total_volume } = req.body;
 
     if (!SIDES.includes(side)) throw new AppError(400, 'نوع سفارش نامعتبر است');
     if (!SETTLEMENT_MODES.includes(settlement_mode)) throw new AppError(400, 'حالت تسویه نامعتبر است');
     if (!TRANSFER_TYPES.includes(transfer_type)) throw new AppError(400, 'نوع انتقال نامعتبر است');
 
-    const priceInt = Number(price);
+    const priceMesghalInt = Number(price_per_mesghal);
     const volume = Number(total_volume);
-    if (!Number.isInteger(priceInt) || priceInt <= 0) throw new AppError(400, 'قیمت نامعتبر است');
+    if (!Number.isInteger(priceMesghalInt) || priceMesghalInt <= 0) throw new AppError(400, 'قیمت نامعتبر است');
     if (!Number.isFinite(volume) || volume <= 0) throw new AppError(400, 'حجم نامعتبر است');
 
+    const mesghalToGram = Number(await getSetting('mesghal_to_gram'));
+    const pricePerGram = Math.round(priceMesghalInt / mesghalToGram);
+    if (!Number.isFinite(pricePerGram) || pricePerGram <= 0) throw new AppError(400, 'قیمت نامعتبر است');
+
     const { rows } = await pool.query(
-      `INSERT INTO orders (owner_id, side, settlement_mode, transfer_type, price, total_volume, remaining)
-       VALUES ($1, $2, $3, $4, $5, $6, $6) RETURNING id, side, settlement_mode, transfer_type, price, total_volume, remaining, status, created_at`,
-      [req.user.id, side, settlement_mode, transfer_type, priceInt, volume]
+      `INSERT INTO orders (owner_id, side, settlement_mode, transfer_type, price, price_per_mesghal, total_volume, remaining)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+       RETURNING id, side, settlement_mode, transfer_type, price, price_per_mesghal, total_volume, remaining, status, created_at`,
+      [req.user.id, side, settlement_mode, transfer_type, pricePerGram, priceMesghalInt, volume]
     );
 
     ws.broadcastOrderbook().catch((e) => console.error('broadcastOrderbook failed:', e.message));

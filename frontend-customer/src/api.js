@@ -57,9 +57,12 @@ export const api = {
   unblockCustomer: (code) => request(`/me/customers/${code}/unblock`, { method: 'POST' }),
 
   orderbook: () => request('/market/orderbook'),
+  marketSettings: () => request('/market/settings'),
   createOrder: (order) => request('/orders', { method: 'POST', body: JSON.stringify(order) }),
   takeOrder: (id, qty) => request(`/orders/${id}/take`, { method: 'POST', body: JSON.stringify({ qty }) }),
   cancelOrder: (id) => request(`/orders/${id}/cancel`, { method: 'POST' }),
+
+  wallet: () => request('/me/wallet'),
 };
 
 export { API_URL, getToken };

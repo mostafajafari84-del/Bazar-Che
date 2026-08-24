@@ -1,14 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+
+function formatPricePreview(rawDigits) {
+  if (!rawDigits) return '';
+  const full = `${rawDigits}000`;
+  return Number(full).toLocaleString('fa-IR');
+}
 
 export default function OrderForm({ onCreated }) {
   const [side, setSide] = useState('buy');
   const [settlementMode, setSettlementMode] = useState('روز');
   const [transferType, setTransferType] = useState('with');
-  const [price, setPrice] = useState('');
-  const [volume, setVolume] = useState('');
+  const [priceDigits, setPriceDigits] = useState('');
+  const [volumeKg, setVolumeKg] = useState('');
+  const [mesghalToGram, setMesghalToGram] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    api.marketSettings().then((s) => setMesghalToGram(s.mesghal_to_gram)).catch(() => {});
+  }, []);
+
+  function handlePriceChange(e) {
+    // Only digits - the trailing ,000 is appended automatically.
+    setPriceDigits(e.target.value.replace(/\D/g, ''));
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -19,11 +35,11 @@ export default function OrderForm({ onCreated }) {
         side,
         settlement_mode: settlementMode,
         transfer_type: transferType,
-        price: Number(price),
-        total_volume: Number(volume),
+        price_per_mesghal: Number(priceDigits) * 1000,
+        total_volume: Number(volumeKg) * 1000, // kg -> grams
       });
-      setPrice('');
-      setVolume('');
+      setPriceDigits('');
+      setVolumeKg('');
       onCreated?.();
     } catch (err) {
       setError(err.message);
@@ -62,13 +78,29 @@ export default function OrderForm({ onCreated }) {
       </label>
 
       <label>
-        قیمت (تومان به‌ازای هر گرم)
-        <input type="number" min="1" step="1" value={price} onChange={(e) => setPrice(e.target.value)} required />
+        قیمت هر مثقال (طلای ۷۰۵) - فقط رقم اصلی را وارد کنید
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="مثلاً 955"
+          value={priceDigits}
+          onChange={handlePriceChange}
+          required
+        />
+        {priceDigits && <div className="field-hint">معادل: {formatPricePreview(priceDigits)} تومان</div>}
+        {mesghalToGram && <div className="field-hint muted small">هر مثقال = {mesghalToGram} گرم</div>}
       </label>
 
       <label>
-        حجم کل (گرم)
-        <input type="number" min="0.01" step="0.01" value={volume} onChange={(e) => setVolume(e.target.value)} required />
+        حجم کل (کیلوگرم)
+        <input
+          type="number"
+          min="0.001"
+          step="0.001"
+          value={volumeKg}
+          onChange={(e) => setVolumeKg(e.target.value)}
+          required
+        />
       </label>
 
       <button type="submit" disabled={loading} className={side === 'buy' ? 'primary buy' : 'primary sell'}>

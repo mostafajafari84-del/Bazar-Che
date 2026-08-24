@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { connectWs } from '../ws';
 import SummaryCard from '../components/SummaryCard.jsx';
+import WalletCard from '../components/WalletCard.jsx';
 import CustomerList from '../components/CustomerList.jsx';
 import TradeHistory from '../components/TradeHistory.jsx';
 
@@ -21,6 +22,7 @@ export default function Account() {
   return (
     <div className="page">
       <SummaryCard summary={summary} />
+      <WalletCard />
       <CustomerList />
       <TradeHistory />
     </div>

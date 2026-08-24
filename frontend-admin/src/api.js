@@ -48,6 +48,12 @@ export const api = {
   cancelOrder: (id) => request(`/admin/orders/${id}/cancel`, { method: 'POST' }),
   trades: () => request('/admin/trades'),
   markDefault: (id, party) => request(`/admin/trades/${id}/default`, { method: 'POST', body: JSON.stringify({ party }) }),
+
+  settings: () => request('/admin/settings'),
+  updateSettings: (values) => request('/admin/settings', { method: 'PUT', body: JSON.stringify(values) }),
+  walletCredit: (userId, body) =>
+    request(`/admin/users/${userId}/wallet-credit`, { method: 'POST', body: JSON.stringify(body) }),
+  walletTransactions: (userId) => request(`/admin/users/${userId}/wallet-transactions`),
 };
 
 export { getToken };

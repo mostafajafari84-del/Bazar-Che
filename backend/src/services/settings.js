@@ -1,0 +1,30 @@
+const { pool } = require('../db');
+
+const DEFAULTS = {
+  usdt_wallet_address: '',
+  usdt_wallet_network: 'TRC20',
+  mesghal_to_gram: '4.608',
+};
+
+async function getSetting(key) {
+  const { rows } = await pool.query('SELECT value FROM platform_settings WHERE key = $1', [key]);
+  return rows.length ? rows[0].value : DEFAULTS[key] ?? null;
+}
+
+async function getSettings(keys) {
+  const { rows } = await pool.query('SELECT key, value FROM platform_settings WHERE key = ANY($1)', [keys]);
+  const found = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const result = {};
+  for (const key of keys) result[key] = found[key] ?? DEFAULTS[key] ?? null;
+  return result;
+}
+
+async function setSetting(key, value) {
+  await pool.query(
+    `INSERT INTO platform_settings (key, value, updated_at) VALUES ($1, $2, NOW())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [key, value]
+  );
+}
+
+module.exports = { getSetting, getSettings, setSetting, DEFAULTS };

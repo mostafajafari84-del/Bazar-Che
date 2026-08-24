@@ -3,6 +3,7 @@ const { pool } = require('../db');
 const { AppError } = require('../errors');
 const { customerAuth } = require('../middleware/customerAuth');
 const { computeSummary } = require('../services/summary');
+const { getSettings } = require('../services/settings');
 
 const router = express.Router();
 
@@ -13,6 +14,27 @@ router.get('/', customerAuth, async (req, res) => {
     status: req.user.status,
     is_reachable: req.user.is_reachable,
   });
+});
+
+// Balance + the platform's USDT deposit address (so the customer knows
+// where to send it) + this user's own transaction history.
+router.get('/wallet', customerAuth, async (req, res, next) => {
+  try {
+    const settings = await getSettings(['usdt_wallet_address', 'usdt_wallet_network']);
+    const { rows } = await pool.query(
+      `SELECT id, type, source, amount, note, created_at FROM wallet_transactions
+       WHERE user_id = $1 ORDER BY id DESC`,
+      [req.user.id]
+    );
+    res.json({
+      balance: req.user.balance_cache ?? 0,
+      usdt_wallet_address: settings.usdt_wallet_address,
+      usdt_wallet_network: settings.usdt_wallet_network,
+      transactions: rows,
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get('/summary', customerAuth, async (req, res, next) => {
