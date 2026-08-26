@@ -1,5 +1,5 @@
-import React from 'react';
-import { api } from '../api';
+import React, { useState } from 'react';
+import { api, exportTradesCsv } from '../api';
 
 function guarantorLabel(tradeCode, approvedBy) {
   if (tradeCode) return `کد ${tradeCode}`;
@@ -8,14 +8,49 @@ function guarantorLabel(tradeCode, approvedBy) {
 }
 
 export default function TradesTable({ trades, onChanged }) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+
   async function markDefault(trade, party) {
     await api.markDefault(trade.id, party);
     onChanged();
   }
 
+  async function downloadCsv() {
+    setExportError('');
+    setExporting(true);
+    try {
+      const blob = await exportTradesCsv({ from: from || undefined, to: to || undefined });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `trades-${Date.now()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="card">
       <h3>تاریخچه معاملات ({trades.length})</h3>
+
+      <div className="inline-form" style={{ marginBottom: 16 }}>
+        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} title="از تاریخ" />
+        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} title="تا تاریخ" />
+        <button onClick={downloadCsv} disabled={exporting}>
+          {exporting ? 'در حال دانلود...' : 'دانلود CSV'}
+        </button>
+      </div>
+      {exportError && <div className="error">{exportError}</div>}
+
       <div className="table-wrap">
         <table>
           <thead>

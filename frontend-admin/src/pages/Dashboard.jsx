@@ -6,6 +6,7 @@ import OrdersTable from '../components/OrdersTable.jsx';
 import TradesTable from '../components/TradesTable.jsx';
 import WalletSettings from '../components/WalletSettings.jsx';
 import WalletCreditPanel from '../components/WalletCreditPanel.jsx';
+import MarketPauseControl from '../components/MarketPauseControl.jsx';
 
 const POLL_MS = 5000;
 
@@ -62,6 +63,9 @@ export default function Dashboard({ onLogout }) {
         <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>
           کاربران
         </button>
+        <button className={tab === 'market' ? 'active' : ''} onClick={() => setTab('market')}>
+          کنترل بازار
+        </button>
         <button className={tab === 'wallet' ? 'active' : ''} onClick={() => setTab('wallet')}>
           کیف‌پول
         </button>
@@ -73,6 +77,7 @@ export default function Dashboard({ onLogout }) {
         {tab === 'orders' && <OrdersTable orders={orders} onChanged={refresh} />}
         {tab === 'trades' && <TradesTable trades={trades} onChanged={refresh} />}
         {tab === 'users' && <UsersTable users={users} onChanged={refresh} onCredit={setCreditTarget} />}
+        {tab === 'market' && <MarketPauseControl />}
         {tab === 'wallet' && <WalletSettings />}
       </main>
 

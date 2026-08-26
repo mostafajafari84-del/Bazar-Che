@@ -40,8 +40,15 @@ async function broadcastOrderbook() {
   }
 }
 
-function broadcastLastTrade(price) {
-  const payload = JSON.stringify({ type: 'trade', data: { price: Number(price) } });
+function broadcastLastTrade(price, pricePerMesghal, createdAt) {
+  const payload = JSON.stringify({
+    type: 'trade',
+    data: {
+      price: Number(price),
+      price_per_mesghal: Number(pricePerMesghal),
+      created_at: createdAt || new Date().toISOString(),
+    },
+  });
   for (const ws of allSockets) {
     if (ws.readyState === ws.OPEN) ws.send(payload);
   }

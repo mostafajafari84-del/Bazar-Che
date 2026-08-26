@@ -56,4 +56,20 @@ export const api = {
   walletTransactions: (userId) => request(`/admin/users/${userId}/wallet-transactions`),
 };
 
+// Not a JSON request - fetches the CSV file directly (with the auth header
+// the browser can't attach to a plain <a href>) and hands back a Blob for
+// the caller to trigger a download from.
+export async function exportTradesCsv({ from, to } = {}) {
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  const qs = params.toString();
+
+  const res = await fetch(`${API_URL}/admin/trades/export${qs ? `?${qs}` : ''}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (!res.ok) throw new Error(`خطای سرور (${res.status})`);
+  return res.blob();
+}
+
 export { getToken };

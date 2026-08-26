@@ -187,6 +187,30 @@ td.actions button {
   border-bottom: 1px solid #262a33;
 }
 
+.inline-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.inline-form input {
+  width: auto;
+  margin: 0;
+}
+
+.market-pause-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.market-pause-card.paused {
+  border-color: #e05a4a;
+}
+
 td.actions button:last-child {
   margin-inline-end: 0;
 }

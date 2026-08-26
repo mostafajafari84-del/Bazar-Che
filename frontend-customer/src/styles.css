@@ -385,3 +385,46 @@ button.unblock {
   border-bottom: 1px solid #262a33;
   font-size: 14px;
 }
+
+.banner-inline {
+  padding: 10px 14px;
+  font-size: 13px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.banner-inline.negative {
+  background: #3a2020;
+  border-color: #5c1f1f;
+}
+
+.daily-ticker {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+
+.price-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.price-chart-header h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.price-chart-svg {
+  width: 100%;
+  height: 90px;
+  display: block;
+}
+
+.price-chart-range {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}

@@ -58,6 +58,8 @@ export const api = {
 
   orderbook: () => request('/market/orderbook'),
   marketSettings: () => request('/market/settings'),
+  recentTrades: () => request('/market/recent-trades'),
+  dailyStats: () => request('/market/daily-stats'),
   createOrder: (order) => request('/orders', { method: 'POST', body: JSON.stringify(order) }),
   takeOrder: (id, qty) => request(`/orders/${id}/take`, { method: 'POST', body: JSON.stringify({ qty }) }),
   cancelOrder: (id) => request(`/orders/${id}/cancel`, { method: 'POST' }),

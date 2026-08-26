@@ -13,12 +13,12 @@ export default function OrderForm({ onCreated }) {
   const [transferType, setTransferType] = useState('with');
   const [priceDigits, setPriceDigits] = useState('');
   const [volumeKg, setVolumeKg] = useState('');
-  const [mesghalToGram, setMesghalToGram] = useState(null);
+  const [settings, setSettings] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    api.marketSettings().then((s) => setMesghalToGram(s.mesghal_to_gram)).catch(() => {});
+    api.marketSettings().then(setSettings).catch(() => {});
   }, []);
 
   function handlePriceChange(e) {
@@ -88,19 +88,25 @@ export default function OrderForm({ onCreated }) {
           required
         />
         {priceDigits && <div className="field-hint">معادل: {formatPricePreview(priceDigits)} تومان</div>}
-        {mesghalToGram && <div className="field-hint muted small">هر مثقال = {mesghalToGram} گرم</div>}
+        {settings && <div className="field-hint muted small">هر مثقال = {settings.mesghal_to_gram} گرم</div>}
       </label>
 
       <label>
         حجم کل (کیلوگرم)
         <input
           type="number"
-          min="0.001"
+          min={settings?.min_order_kg ?? '0.001'}
+          max={settings?.max_order_kg ?? undefined}
           step="0.001"
           value={volumeKg}
           onChange={(e) => setVolumeKg(e.target.value)}
           required
         />
+        {settings && (
+          <div className="field-hint muted small">
+            حجم مجاز: بین {settings.min_order_kg} تا {settings.max_order_kg} کیلوگرم
+          </div>
+        )}
       </label>
 
       <button type="submit" disabled={loading} className={side === 'buy' ? 'primary buy' : 'primary sell'}>

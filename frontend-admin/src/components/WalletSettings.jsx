@@ -5,6 +5,8 @@ export default function WalletSettings() {
   const [address, setAddress] = useState('');
   const [network, setNetwork] = useState('');
   const [mesghalToGram, setMesghalToGram] = useState('');
+  const [minOrderKg, setMinOrderKg] = useState('');
+  const [maxOrderKg, setMaxOrderKg] = useState('');
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -15,6 +17,8 @@ export default function WalletSettings() {
       setAddress(s.usdt_wallet_address);
       setNetwork(s.usdt_wallet_network);
       setMesghalToGram(s.mesghal_to_gram);
+      setMinOrderKg(s.min_order_kg);
+      setMaxOrderKg(s.max_order_kg);
     } catch (err) {
       setError(err.message);
     }
@@ -34,6 +38,8 @@ export default function WalletSettings() {
         usdt_wallet_address: address,
         usdt_wallet_network: network,
         mesghal_to_gram: mesghalToGram,
+        min_order_kg: minOrderKg,
+        max_order_kg: maxOrderKg,
       });
       setSaved(true);
     } catch (err) {
@@ -66,6 +72,16 @@ export default function WalletSettings() {
           value={mesghalToGram}
           onChange={(e) => setMesghalToGram(e.target.value)}
         />
+      </label>
+
+      <label>
+        حداقل حجم مجاز سفارش (کیلوگرم)
+        <input type="number" step="0.001" min="0" value={minOrderKg} onChange={(e) => setMinOrderKg(e.target.value)} />
+      </label>
+
+      <label>
+        حداکثر حجم مجاز سفارش (کیلوگرم)
+        <input type="number" step="0.001" min="0" value={maxOrderKg} onChange={(e) => setMaxOrderKg(e.target.value)} />
       </label>
 
       <button type="submit" disabled={loading}>

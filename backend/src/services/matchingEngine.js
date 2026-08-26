@@ -130,7 +130,7 @@ async function takeOrder(orderId, takerId, qtyRaw) {
 
   notifyTradeParties(getBot(), trade).catch((e) => console.error('notifyTradeParties failed:', e.message));
   ws.broadcastOrderbook().catch((e) => console.error('broadcastOrderbook failed:', e.message));
-  ws.broadcastLastTrade(trade.price);
+  ws.broadcastLastTrade(trade.price, trade.price_per_mesghal, trade.created_at);
   ws.pushSummaryToAllConnected().catch((e) => console.error('pushSummaryToAllConnected failed:', e.message));
 
   const counterpartyId = buyerId === takerId ? sellerId : buyerId;

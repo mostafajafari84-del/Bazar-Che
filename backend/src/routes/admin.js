@@ -174,10 +174,18 @@ router.post('/trades/:id/default', adminAuth, async (req, res, next) => {
 });
 
 // Platform-wide tunables: the USDT deposit address/network shown to
-// customers, and the mesghal<->gram ratio used to price orders - grouped
+// customers, the mesghal<->gram ratio used to price orders, the min/max
+// order size guardrail, and the market-pause circuit breaker - grouped
 // under one small "settings" screen rather than a separate endpoint per
 // concern, since they're all just admin-editable key/value pairs.
-const SETTINGS_KEYS = ['usdt_wallet_address', 'usdt_wallet_network', 'mesghal_to_gram'];
+const SETTINGS_KEYS = [
+  'usdt_wallet_address',
+  'usdt_wallet_network',
+  'mesghal_to_gram',
+  'min_order_kg',
+  'max_order_kg',
+  'market_paused',
+];
 
 router.get('/settings', adminAuth, async (req, res, next) => {
   try {
@@ -192,8 +200,13 @@ router.put('/settings', adminAuth, async (req, res, next) => {
     for (const key of SETTINGS_KEYS) {
       if (req.body[key] === undefined) continue;
       const value = String(req.body[key]);
-      if (key === 'mesghal_to_gram' && (!Number.isFinite(Number(value)) || Number(value) <= 0)) {
-        throw new AppError(400, 'ضریب تبدیل مثقال به گرم نامعتبر است');
+      if (['mesghal_to_gram', 'min_order_kg', 'max_order_kg'].includes(key)) {
+        if (!Number.isFinite(Number(value)) || Number(value) <= 0) {
+          throw new AppError(400, `مقدار ${key} نامعتبر است`);
+        }
+      }
+      if (key === 'market_paused' && !['true', 'false'].includes(value)) {
+        throw new AppError(400, 'مقدار market_paused باید true یا false باشد');
       }
       await setSetting(key, value);
     }
@@ -229,6 +242,75 @@ router.get('/users/:id/wallet-transactions', adminAuth, async (req, res, next) =
       [Number(req.params.id)]
     );
     res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+function csvEscape(value) {
+  if (value === null || value === undefined) return '';
+  const s = value instanceof Date ? value.toISOString() : String(value);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function toCsv(rows, columns) {
+  const header = columns.map((c) => csvEscape(c.label)).join(',');
+  const lines = rows.map((r) => columns.map((c) => csvEscape(c.value(r))).join(','));
+  return [header, ...lines].join('\r\n');
+}
+
+const TRADE_CSV_COLUMNS = [
+  { label: 'trade_id', value: (t) => t.id },
+  { label: 'created_at', value: (t) => t.created_at },
+  { label: 'buyer_trade_code', value: (t) => t.buyer_trade_code },
+  { label: 'buyer_name', value: (t) => t.buyer_display_name },
+  { label: 'seller_trade_code', value: (t) => t.seller_trade_code },
+  { label: 'seller_name', value: (t) => t.seller_display_name },
+  { label: 'price_per_gram_toman', value: (t) => t.price },
+  { label: 'price_per_mesghal_toman', value: (t) => t.price_per_mesghal },
+  { label: 'qty_grams', value: (t) => t.qty },
+  { label: 'settlement_mode', value: (t) => t.settlement_mode },
+  { label: 'transfer_type', value: (t) => t.transfer_type },
+  { label: 'is_defaulted', value: (t) => t.is_defaulted },
+  { label: 'defaulted_by_trade_code', value: (t) => t.defaulted_by_trade_code },
+];
+
+// CSV export of the full trade history (optionally date-bounded) for
+// accounting/archival - the same dataset as GET /trades, just as a
+// downloadable file instead of JSON.
+router.get('/trades/export', adminAuth, async (req, res, next) => {
+  try {
+    const { from, to } = req.query;
+    const conditions = [];
+    const params = [];
+    if (from) {
+      params.push(from);
+      conditions.push(`t.created_at >= $${params.length}`);
+    }
+    if (to) {
+      params.push(to);
+      conditions.push(`t.created_at <= $${params.length}`);
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const { rows } = await pool.query(
+      `SELECT t.*,
+              b.trade_code AS buyer_trade_code, b.display_name AS buyer_display_name,
+              s.trade_code AS seller_trade_code, s.display_name AS seller_display_name,
+              d.trade_code AS defaulted_by_trade_code
+       FROM trades t
+       JOIN users b ON b.id = t.buyer_id
+       JOIN users s ON s.id = t.seller_id
+       LEFT JOIN users d ON d.id = t.defaulted_by
+       ${where}
+       ORDER BY t.created_at DESC`,
+      params
+    );
+
+    const csv = toCsv(rows, TRADE_CSV_COLUMNS);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="trades-${Date.now()}.csv"`);
+    res.send('﻿' + csv); // BOM so Excel opens UTF-8 (Persian names) correctly
   } catch (err) {
     next(err);
   }

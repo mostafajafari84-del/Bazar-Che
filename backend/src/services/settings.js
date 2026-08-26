@@ -7,6 +7,9 @@ const DEFAULTS = {
   // per mesghal of 705-karat gold, but gram prices are quoted at 750-karat
   // (18k), so this also folds in that karat gap. See migration 004.
   mesghal_to_gram: '4.331708',
+  min_order_kg: '0.5',
+  max_order_kg: '50',
+  market_paused: 'false',
 };
 
 async function getSetting(key) {
