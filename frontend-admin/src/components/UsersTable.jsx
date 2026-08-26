@@ -7,7 +7,7 @@ const STATUS_LABEL = {
   rejected: 'رد شده',
 };
 
-export default function UsersTable({ users, onChanged }) {
+export default function UsersTable({ users, onChanged, onCredit }) {
   async function toggleBan(user) {
     if (user.is_banned) await api.unbanUser(user.id);
     else await api.banUser(user.id);
@@ -28,6 +28,7 @@ export default function UsersTable({ users, onChanged }) {
               <th>کد معاملاتی</th>
               <th>عضویت</th>
               <th>ضامن</th>
+              <th>اعتبار</th>
               <th>در دسترس</th>
               <th>مسدود ادمین</th>
               <th>عملیات</th>
@@ -54,12 +55,14 @@ export default function UsersTable({ users, onChanged }) {
                       ? 'بدون ضامن — تایید مستقیم ادمین'
                       : '—'}
                 </td>
+                <td>{Number(u.balance_cache || 0).toLocaleString('fa-IR')}</td>
                 <td>{u.is_reachable ? 'بله' : 'خیر'}</td>
                 <td>{u.is_banned ? <span className="negative">مسدود</span> : <span className="positive">آزاد</span>}</td>
-                <td>
+                <td className="actions">
                   <button className={u.is_banned ? 'unblock' : 'block'} onClick={() => toggleBan(u)}>
                     {u.is_banned ? 'رفع مسدودی' : 'مسدود کردن'}
                   </button>
+                  <button onClick={() => onCredit?.(u)}>افزودن اعتبار</button>
                 </td>
               </tr>
             ))}

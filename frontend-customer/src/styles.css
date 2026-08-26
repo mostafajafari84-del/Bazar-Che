@@ -340,3 +340,91 @@ button.unblock {
   background: #1f8a4c;
   border-color: #1f8a4c;
 }
+
+.field-hint {
+  margin-top: -6px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: #4f8cff;
+}
+
+.wallet-card .wallet-balance {
+  font-size: 26px;
+  font-weight: bold;
+  margin-bottom: 14px;
+}
+
+.wallet-deposit-info {
+  background: #0f1115;
+  border: 1px solid #2f3441;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 14px;
+}
+
+.wallet-address {
+  direction: ltr;
+  text-align: right;
+  font-family: monospace;
+  word-break: break-all;
+  margin: 4px 0;
+}
+
+.wallet-tx-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.wallet-tx-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #262a33;
+  font-size: 14px;
+}
+
+.banner-inline {
+  padding: 10px 14px;
+  font-size: 13px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.banner-inline.negative {
+  background: #3a2020;
+  border-color: #5c1f1f;
+}
+
+.daily-ticker {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+
+.price-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.price-chart-header h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.price-chart-svg {
+  width: 100%;
+  height: 90px;
+  display: block;
+}
+
+.price-chart-range {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}

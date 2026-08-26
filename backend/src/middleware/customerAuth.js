@@ -25,7 +25,7 @@ async function customerAuth(req, res, next) {
     if (payload.role !== 'customer') throw new AppError(401, 'نیاز به ورود دارید');
 
     const { rows } = await pool.query(
-      `SELECT id, telegram_id, trade_code, display_name, status, referred_by, is_banned, is_reachable
+      `SELECT id, telegram_id, trade_code, display_name, status, referred_by, is_banned, is_reachable, balance_cache
        FROM users WHERE id = $1`,
       [payload.sub]
     );

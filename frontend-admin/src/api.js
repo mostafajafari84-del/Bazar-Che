@@ -48,6 +48,28 @@ export const api = {
   cancelOrder: (id) => request(`/admin/orders/${id}/cancel`, { method: 'POST' }),
   trades: () => request('/admin/trades'),
   markDefault: (id, party) => request(`/admin/trades/${id}/default`, { method: 'POST', body: JSON.stringify({ party }) }),
+
+  settings: () => request('/admin/settings'),
+  updateSettings: (values) => request('/admin/settings', { method: 'PUT', body: JSON.stringify(values) }),
+  walletCredit: (userId, body) =>
+    request(`/admin/users/${userId}/wallet-credit`, { method: 'POST', body: JSON.stringify(body) }),
+  walletTransactions: (userId) => request(`/admin/users/${userId}/wallet-transactions`),
 };
+
+// Not a JSON request - fetches the CSV file directly (with the auth header
+// the browser can't attach to a plain <a href>) and hands back a Blob for
+// the caller to trigger a download from.
+export async function exportTradesCsv({ from, to } = {}) {
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  const qs = params.toString();
+
+  const res = await fetch(`${API_URL}/admin/trades/export${qs ? `?${qs}` : ''}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (!res.ok) throw new Error(`خطای سرور (${res.status})`);
+  return res.blob();
+}
 
 export { getToken };

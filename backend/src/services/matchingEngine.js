@@ -122,15 +122,15 @@ async function takeOrder(orderId, takerId, qtyRaw) {
   const sellerId = ownerIsSeller ? order.owner_id : takerId;
 
   const tradeRes = await pool.query(
-    `INSERT INTO trades (order_id, buyer_id, seller_id, price, qty, settlement_mode, transfer_type)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-    [orderId, buyerId, sellerId, order.price, qty, order.settlement_mode, order.transfer_type]
+    `INSERT INTO trades (order_id, buyer_id, seller_id, price, price_per_mesghal, qty, settlement_mode, transfer_type)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [orderId, buyerId, sellerId, order.price, order.price_per_mesghal, qty, order.settlement_mode, order.transfer_type]
   );
   const trade = tradeRes.rows[0];
 
   notifyTradeParties(getBot(), trade).catch((e) => console.error('notifyTradeParties failed:', e.message));
   ws.broadcastOrderbook().catch((e) => console.error('broadcastOrderbook failed:', e.message));
-  ws.broadcastLastTrade(trade.price);
+  ws.broadcastLastTrade(trade.price, trade.price_per_mesghal, trade.created_at);
   ws.pushSummaryToAllConnected().catch((e) => console.error('pushSummaryToAllConnected failed:', e.message));
 
   const counterpartyId = buyerId === takerId ? sellerId : buyerId;
@@ -139,6 +139,7 @@ async function takeOrder(orderId, takerId, qtyRaw) {
   return {
     trade_id: trade.id,
     price: Number(trade.price),
+    price_per_mesghal: Number(trade.price_per_mesghal),
     qty: Number(trade.qty),
     side: buyerId === takerId ? 'buy' : 'sell',
     counterparty_code: counterparty.trade_code,

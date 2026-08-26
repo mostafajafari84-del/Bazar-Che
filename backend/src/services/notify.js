@@ -39,8 +39,12 @@ async function notifyTradeParties(bot, trade) {
   const seller = rows.find((r) => r.id === trade.seller_id);
   if (!buyer || !seller) return;
 
-  const buyerText = `خرید ${trade.qty} گرم با قیمت ${trade.price} از ${identity(seller)} انجام شد.`;
-  const sellerText = `فروش ${trade.qty} گرم با قیمت ${trade.price} به ${identity(buyer)} انجام شد.`;
+  // Shown in kg / price-per-mesghal to match what the customer just saw in
+  // the order form and order book (rules 2 and 3) - grams/per-gram would be
+  // a confusing unit switch mid-flow.
+  const qtyKg = (Number(trade.qty) / 1000).toString();
+  const buyerText = `خرید ${qtyKg} کیلوگرم با قیمت هر مثقال ${Number(trade.price_per_mesghal).toLocaleString('fa-IR')} تومان از ${identity(seller)} انجام شد.`;
+  const sellerText = `فروش ${qtyKg} کیلوگرم با قیمت هر مثقال ${Number(trade.price_per_mesghal).toLocaleString('fa-IR')} تومان به ${identity(buyer)} انجام شد.`;
 
   await Promise.allSettled([
     sendSafe(bot, buyer.telegram_id, buyerText, buyer.id),
